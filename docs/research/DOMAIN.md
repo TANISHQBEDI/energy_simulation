@@ -99,7 +99,7 @@ Running cost per hour = (285 MW × $6.00/MWh) + (125 MW × $7.50/MWh)
 
 Source: [AEMC – How power is dispatched across the system](https://www.aemc.gov.au/energy-system/electricity/electricity-market/how-power-dispatched-across-system)
 
-**For my simulator:** This four-generator stack is my fixed test case ("golden test"). I'll also test around the 425 MW tipping point. See §5 for why exactly 425 MW is tricky.
+**For my simulator:** My fixed test case ("golden test") is the **five-generator** stack below (this example plus wind W, 50 MW at \$0). Adding W moves the tipping point from 425 MW to **475 MW** (W 50 + B 285 + A 140). See §5 for why exactly 475 MW is tricky, and `spikes/DispatchLpSpike/README.md` for the solver results.
 
 ### The example as an LP (Checkpoint 0)
 
@@ -233,19 +233,19 @@ Source: [AEMO – 2025 Inputs, Assumptions and Scenarios](https://www.aemo.com.a
 - When the LP is solved, the solver also reports a **shadow price** for the "supply must equal demand" rule. It answers the question: *if demand were 1 MW higher, how much more would the cheapest solution cost?*
 - In a simple model with no grid limits, that is just the cost of the marginal generator, which is the price.
 
-**The tipping-point problem.** At exactly 425 MW, B and A are both completely full:
+**The tipping-point problem.** In the five-generator golden stack, at exactly 475 MW, W, B and A are all completely full:
 
 ```
-Demand just below 425 MW  →  the next MW comes from A  →  price = $7.50
-Demand just above 425 MW  →  the next MW comes from D  →  price = $10.00
-Demand exactly 425 MW     →  either answer is mathematically valid
+Demand just below 475 MW  →  the next MW comes from A  →  price = $7.50
+Demand just above 475 MW  →  the next MW comes from D  →  price = $10.00
+Demand exactly 475 MW     →  either answer is mathematically valid
 ```
 
-The solver might report \$7.50 or \$10.00 at exactly 425 MW, depending on which solver it is and how it works internally. That value can't be used as a single "expected" answer in a test.
+The solver might report \$7.50 or \$10.00 at exactly 475 MW, depending on which solver it is and how it works internally. That value can't be used as a single "expected" answer in a test. (Measured in Spike B: GLOP 9.15 reported \$7.50.)
 
 Source: [NER 3.9.2 – Determination of spot prices](https://energy-rules.aemc.gov.au/ner/175/23901) · [AEMC – Shadow pricing](https://www.aemc.gov.au/sites/default/files/content/9cb0a753-00a9-4cf0-b5c7-b39a4b61752a/Final-version-for-publication-ERC0208-Draft-determination.pdf)
 
-**For my simulator:** Test for \$7.50 at 424.99 MW and \$10.00 at 425.01 MW. At exactly 425 MW, only check that the LP solves and that the total cost is right. Don't check the price.
+**For my simulator:** Test for \$7.50 at 474.99 MW and \$10.00 at 475.01 MW. At exactly 475 MW, only check that the LP solves and that the total cost is right. Don't check the price.
 
 ### Wind and solar: available vs actually used
 
