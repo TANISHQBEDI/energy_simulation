@@ -485,3 +485,6 @@ docs/research/*.pdf
 .DS_Store
 
 /data/
+
+DECISIONS.md
+NEXT_STEPS.md
