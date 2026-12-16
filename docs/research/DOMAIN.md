@@ -141,8 +141,8 @@ Selecting cheapest first:
 | C | 0 |
 | D | 0 |
 
-- Total cost: $2272.50/MWh
-- Per 5 min is: $189.375
+- Total cost: \$2,272.50 per hour
+- Per 5 minutes: \$189.375
 - Price (shadow price of the demand constraint): $7.50/MWh
 
 **Questions**
@@ -174,23 +174,21 @@ Source: [National Electricity Rules, Chapter 3 – Market Rules](https://energy-
 - In `DISPATCHREGIONSUM`, `NETINTERCHANGE` is the region's net flow across all its interconnectors. **Positive means exporting, negative means importing.**
 - `TOTALDEMAND` is the region's demand. `DISPATCHABLELOAD` (for example batteries charging) is reported separately.
 
-> **⚠ HYPOTHESIS: not yet verified.** If "positive = export" is correct, the power that local generators must produce is:
->
-> ```
-> Local generation needed (MW) = TOTALDEMAND + NETINTERCHANGE
->
-> Illustration (made-up numbers):
->   Demand 6,000 MW, exporting 500 MW  (NETINTERCHANGE = +500)  →  need 6,500 MW locally
->   Demand 6,000 MW, importing 500 MW  (NETINTERCHANGE = −500)  →  need 5,500 MW locally
-> ```
->
-> **Check in Spike A:** take a few real intervals and see whether `TOTALDEMAND + NETINTERCHANGE` matches `DISPATCHABLEGENERATION`. Record any gap and work out what causes it (losses, `DISPATCHABLELOAD`, non-scheduled generation, and so on).
+**What the region's generators must supply** (confirmed in Spike A):
+
+```
+Generation needed (MW) = TOTALDEMAND + NETINTERCHANGE + DISPATCHABLELOAD
+
+Made-up example: demand 6,000 MW, exporting 500 MW, batteries charging at 300 MW  ->  6,800 MW
+```
+
+This matches `DISPATCHABLEGENERATION` within 0.01 MW in every interval of 7 days (8-14 Dec 2026), for all 5 regions. My first version left out `DISPATCHABLELOAD` and was wrong by up to 1,144 MW on 12 Dec. Batteries that are charging are extra demand, so somebody has to generate that power.
 
 - Treating the interconnector flow as a fixed historical number is a v1 **scope choice**. It doesn't mean interconnectors can't be modelled.
 
 Source: [AEMO MMS Data Model – DISPATCHREGIONSUM](https://tech-specs.docs.public.aemo.com.au/Content/TSP_EMMSDM53_April2024/Electricity_Data_Model_5.3.htm) · [AEMO – Dispatch data](https://www.aemo.com.au/energy-systems/electricity/national-electricity-market-nem/data-nem/market-management-system-mms-data/dispatch)
 
-**For my simulator:** The plan is to use `TOTALDEMAND + NETINTERCHANGE` as the amount the LP has to supply, but only once Spike A confirms the sign and the arithmetic. Until then it stays a hypothesis.
+**For my simulator:** The LP has to supply `TOTALDEMAND + NETINTERCHANGE + DISPATCHABLELOAD`.
 
 ---
 
@@ -273,7 +271,7 @@ Source: [AEMO Data Model – DISPATCHLOAD](https://tech-specs.docs.public.aemo.c
 Source: [AEMO – Operational demand data](https://www.aemo.com.au/energy-systems/electricity/national-electricity-market-nem/data-nem/operational-demand-data) · [AEMO – Dispatch data](https://www.aemo.com.au/energy-systems/electricity/national-electricity-market-nem/data-nem/market-management-system-mms-data/dispatch)
 
 **For my simulator:**
-- **Battery charging is counted once only.** `TOTALDEMAND` and `DISPATCHABLELOAD` are separate fields, so I need to check exactly what each one includes before adding charging anywhere.
+- **Battery charging is counted once only.** `TOTALDEMAND` leaves it out and `DISPATCHABLELOAD` includes it, so adding the two counts it once.
 - **Decision (v1): utility-scale solar only.** FR-11 changes capacity, cost and availability *per fuel type*. That covers utility solar (a generator) but not rooftop PV (a change in demand). Rooftop PV scenarios are a possible **future feature**, not part of v1.
 
 ### Cost and emissions assumptions
@@ -295,7 +293,7 @@ Source: [AEMO – 2025–26 IASR](https://www.aemo.com.au/energy-systems/major-p
 ### What v1 is
 
 - **Boundary:** one region, 5-minute steps, cheapest-cost dispatch. Interconnector flow is a fixed number taken from history. It is **not** a copy of NEMDE with grid limits.
-- **What must be supplied:** `TOTALDEMAND + NETINTERCHANGE` (⚠ hypothesis until Spike A), with `DISPATCHABLELOAD` handled separately.
+- **What must be supplied:** `TOTALDEMAND + NETINTERCHANGE + DISPATCHABLELOAD` (confirmed in Spike A).
 - **The LP in words:**
 
   ```
