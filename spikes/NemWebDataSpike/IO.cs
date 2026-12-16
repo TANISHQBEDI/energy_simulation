@@ -9,6 +9,13 @@ using Spike.Models;
 
 namespace Spike.IO
 {
+    /// <summary>
+    /// Reads AEMO price files straight from bytes, without creating a string for every line.
+    ///
+    /// Each line of an AEMO file starts with a letter:
+    ///   C = comment,  I = table header (column names),  D = data row.
+    /// One file can hold several tables, so we look for the one we want and skip the rest.
+    /// </summary>
     public static class CsvFileParser
     {
         private const int BufferSize = 64 * 1024;
@@ -16,6 +23,8 @@ namespace Spike.IO
         private static ReadOnlySpan<byte> Utf8Bom =>
             [0xEF, 0xBB, 0xBF];
 
+        // Remembers which position each column is in. Read from the header row, so the parser
+        // keeps working if AEMO adds or reorders columns.
         private struct ColumnMap
         {
             public int SettlementDate;
@@ -28,6 +37,8 @@ namespace Spike.IO
             public int NetInterchange;
         }
 
+        /// <summary>Adds every row of one table (name, qualifier and version) to <paramref name="table"/>.</summary>
+        /// <exception cref="InvalidDataException">The table is missing, or a row cannot be read.</exception>
         public static void ProcessCsv(
             string filePath,
             DispatchTable table,
@@ -54,6 +65,7 @@ namespace Spike.IO
                     FileOptions.SequentialScan
                 );
 
+                // Read the file in 64 KB chunks and handle every complete line in each chunk.
                 while (true)
                 {
                     int bytesRead = fs.Read(
@@ -118,6 +130,8 @@ namespace Spike.IO
                         window = window.Slice(newlineIndex + 1);
                     }
 
+                    // The chunk usually ends partway through a line.
+                    // Move that piece to the front so the next read completes it.
                     remainingBytes = window.Length;
 
                     if (remainingBytes > 0)
@@ -195,8 +209,8 @@ namespace Spike.IO
             if (record.IsEmpty)
                 return false;
 
-            // Header record format:
-            // I,DREGION,*,3,SETTLEMENTDATE,RUNNO,REGIONID,...
+            // Example header (the third field is empty in AEMO price files):
+            // I,DREGION,,3,SETTLEMENTDATE,RUNNO,REGIONID,...
 
             if (!FieldEquals(GetField(record, 0), "I"))
                 return false;
@@ -454,6 +468,8 @@ namespace Spike.IO
             ) && consumed == field.Length;
         }
 
+        // Returns one field of a line. Commas inside quotes do not split a field.
+        // It scans from the start of the line each time: simple, and fast enough for these files.
         private static ReadOnlySpan<byte> GetField(
             ReadOnlySpan<byte> record,
             int targetIndex)

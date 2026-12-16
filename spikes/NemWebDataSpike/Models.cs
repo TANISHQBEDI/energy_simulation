@@ -1,24 +1,18 @@
 using System.Buffers;
 using Spike.HighPerformance;
 
-
-
 /*
-    1. Use a Struct of Arrays (SoA) over an Array of Structs (AoS) following Data-Oriented Design (DOD) principles:
-       Storing each field in its own contiguous array ensures high CPU cache locality. When scanning or filtering 
-       a single column (such as RegionCodes), the CPU loads only that column into cache lines—avoiding the wasted 
-       memory bandwidth of fetching unused fields from an entire row struct.
+    How this table stores data, and why:
 
-    2. Implement IDisposable for deterministic memory cleanup (similar to C++ destructors and RAII):
-       Because C# relies on a Garbage Collector, heap memory is normally freed non-deterministically. Implementing 
-       IDisposable provides a deterministic Dispose() hook to immediately return rented ArrayPool buffers back to 
-       the runtime—just like calling delete[] in C++—as soon as the object exits a 'using' block.
+    1. One array per column, instead of one object per row ("struct of arrays").
+       Reading a single column, such as RRP, touches only that column's memory, which is fast.
 
-    3. Store timestamps as 64-bit integers (long) rather than DateTime structs:
-       Using raw 8-byte Unix timestamps (seconds or ticks) eliminates DateTime kind/timezone metadata overhead, 
-       keeps arithmetic and range comparisons down to single CPU instructions, and serializes compactly 
-       (~10-digit integer vs. a 24+ byte ISO-8601 string).
+    2. The arrays are borrowed from a shared pool (ArrayPool) instead of being allocated each time.
+       Dispose() gives them back, so always create a table with 'using'.
+       A borrowed array can be longer than requested: only indexes below RowCount hold real data.
 
+    3. Region names are stored as small numbers (VIC1 -> 4, for example), so each row needs one byte
+       instead of a string.
 */
 
 namespace Spike.Models

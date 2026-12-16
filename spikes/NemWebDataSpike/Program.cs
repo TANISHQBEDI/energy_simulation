@@ -16,8 +16,8 @@ namespace Spike
             string filePath =
                 "../../data/public_prices/PUBLIC_PRICES_202612120000_20261213040502.CSV";
 
-            // Deliberately pin version 2 for this input file.
-            // Its actual header is I,DREGION,,2.
+            // The file holds the same table twice, as versions 2 and 3. Reading both would
+            // duplicate every row. The fields used here are identical in both versions.
             CsvFileParser.ProcessCsv(
                 filePath,
                 table,
