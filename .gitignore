@@ -484,4 +484,4 @@ $RECYCLE.BIN/
 docs/research/*.pdf
 .DS_Store
 
-data/
+/data/

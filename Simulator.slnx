@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Simulator.Api/Simulator.Api.csproj" />
+    <Project Path="src/Simulator.Core/Simulator.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Simulator.Tests/Simulator.Tests.csproj" />
+  </Folder>
+</Solution>

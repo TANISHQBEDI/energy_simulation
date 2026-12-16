@@ -5,7 +5,7 @@ Every major choice in this project, with the reason for it.
 | # | Decision | Why | What we gave up |
 |---|---|---|---|
 | 1 | **C# and ASP.NET Core** | One language for the model and the API, with strong typing and good speed | Python has more ready-made energy libraries |
-| 2 | **PostgreSQL** with EF Core | Runs natively in Docker on both Apple and Intel machines | SQL Server is more common in .NET jobs |
+| 2 | **SQL Server 2022** with EF Core | Widely used with .NET. Tested in Docker on an Apple silicon Mac | It runs under emulation there and used about 1 GB of memory, where PostgreSQL would run natively |
 | 3 | **Ordinary tables**, no time-series extension | Simplest option. Start here, and change only if measured queries are too slow (NFR-4) | Automatic time-based partitioning |
 | 4 | **GLOP** as the LP solver | Free, fast, and gives the price directly as a dual value | It cannot make on/off decisions, so unit commitment will need a second solver |
 | 5 | **`PUBLIC_PRICES`** for demand and price | One file covers exactly one trading day | It uses an older table format |
@@ -16,3 +16,6 @@ Every major choice in this project, with the reason for it.
 | 10 | **Solar scenarios mean solar farms**, not rooftop solar | Rooftop solar changes demand, not supply | Rooftop scenarios are left for later |
 | 11 | **Same time yesterday** as the first price forecast | Simple, and any better model has to beat it | It misses sudden changes |
 | 12 | **Three C# projects only**: Core, Api, Tests | Easy to find your way around | Less separation than a large system would need |
+| 13 | **`decimal` for prices, `double` for MW** | Prices are money and are stored exactly as published. MW values are measurements | `decimal` is slower to calculate with, so the solver converts to `double` |
+| 14 | **"Generation needed" is calculated**, not stored | It is the sum of three stored columns, so it can never disagree with them | None worth noting |
+| 15 | **One feature to finish: adding a battery** | It is a core energy modelling problem and uses the whole stack | Unit commitment, bidding and multiple regions wait |
