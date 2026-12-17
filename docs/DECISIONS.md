@@ -19,3 +19,7 @@ Every major choice in this project, with the reason for it.
 | 13 | **`decimal` for prices, `double` for MW** | Prices are money and are stored exactly as published. MW values are measurements | `decimal` is slower to calculate with, so the solver converts to `double` |
 | 14 | **"Generation needed" is calculated**, not stored | It is the sum of three stored columns, so it can never disagree with them | None worth noting |
 | 15 | **One feature to finish: adding a battery** | It is a core energy modelling problem and uses the whole stack | Unit commitment, bidding and multiple regions wait |
+| 16 | **The battery day is one LP**, not 288 | Stored energy links the intervals together | A bigger problem to solve, and the battery knows the whole day in advance, so the saving is a best case |
+| 17 | **92% efficiency each way** for the battery | AEMO's figure for a 2-hour battery (2025 Inputs and Assumptions Workbook, sheet `Storage properties`) | Other battery sizes differ slightly (up to 93%) |
+| 18 | **The battery starts and ends the day empty** | It cannot give away free energy, so the comparison is fair | It cannot carry energy over from the day before |
+| 19 | **Battery results are not saved** | The same inputs always give the same answer, in under a second | No history of past experiments |

@@ -11,6 +11,7 @@ string connectionString = builder.Configuration.GetConnectionString("Simulator")
 
 builder.Services.AddDbContext<SimulatorDbContext>(options => options.UseSqlServer(connectionString));
 builder.Services.AddScoped<PriceLoader>();
+builder.Services.AddScoped<DayLoader>();
 builder.Services.AddScoped<DaySimulator>();
 builder.Services.AddHealthChecks().AddDbContextCheck<SimulatorDbContext>();
 builder.Services.AddOpenApi();
@@ -74,6 +75,38 @@ app.MapGet("/days/{day}/comparison", async (DateOnly day, SimulatorDbContext db)
 
     decimal mae = Math.Round(prices.Average(p => Math.Abs(p.simulated - p.actual)), 1);
     return Results.Ok(new { runId = run.Id, day, mae, prices });
+});
+
+// What if Victoria had one more battery? Compares the day with and without it.
+// Nothing is saved, because the same inputs always give the same answer.
+app.MapGet("/days/{day}/battery", async (DateOnly day, double powerMw, double capacityMwh, DayLoader loader) =>
+{
+    if (powerMw is not (> 0 and <= 5000) || capacityMwh is not (> 0 and <= 50000))
+        return Results.BadRequest(new { error = "Power must be above 0 and at most 5,000 MW. Capacity must be above 0 and at most 50,000 MWh." });
+
+    List<IntervalInput>? intervals = await loader.LoadAsync(dataFolder, "VIC1", day);
+    if (intervals is null)
+        return Results.NotFound(new { error = $"No prices for {day:yyyy-MM-dd}. Load the day first." });
+
+    BatteryDayResult without = BatteryModel.SolveDay(intervals, new Battery(0, 0));
+    BatteryDayResult with = BatteryModel.SolveDay(intervals, new Battery(powerMw, capacityMwh));
+
+    return Results.Ok(new
+    {
+        day,
+        powerMw,
+        capacityMwh,
+        costWithout = Math.Round(without.TotalCost, 2),
+        costWith = Math.Round(with.TotalCost, 2),
+        intervals = without.Intervals.Zip(with.Intervals, (before, after) => new
+        {
+            time = after.SettlementDate,
+            priceWithout = Math.Round(before.Price, 2),
+            priceWith = Math.Round(after.Price, 2),
+            batteryMw = Math.Round(after.DischargeMw - after.ChargeMw, 2), // positive = discharging
+            storedMwh = Math.Round(after.StoredMwh, 2)
+        })
+    });
 });
 
 app.Run();

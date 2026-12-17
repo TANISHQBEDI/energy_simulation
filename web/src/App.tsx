@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { getComparison, type Comparison } from './api'
-import { dollars } from './format'
-import { PriceChart } from './PriceChart'
+import { BatteryPanel } from './BatteryPanel'
+import { DayChart } from './DayChart'
+import { average, dollars } from './format'
 import './App.css'
 
 // The latest answer from the API: either data or an error, and the day it belongs to.
 type Result = { day: string; data?: Comparison; error?: string }
 
-const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
 
 function App() {
   const [day, setDay] = useState('2026-12-12')
@@ -59,7 +59,14 @@ function App() {
             </div>
           </dl>
 
-          <PriceChart prices={data.prices} />
+          <DayChart
+            rows={data.prices}
+            format={dollars}
+            series={[
+              { key: 'actual', name: 'Actual price', color: 'var(--actual)' },
+              { key: 'simulated', name: 'Simulated price', color: 'var(--simulated)' },
+            ]}
+          />
           <p className="note">
             Prices are in $/MWh. Times are market time (AEST). A trading day runs from 04:05 to 04:00 the next day.
           </p>
@@ -87,6 +94,9 @@ function App() {
           </details>
         </div>
       )}
+
+      {/* The key gives each day a fresh panel, so an old result never shows under a new day. */}
+      {!loading && data && <BatteryPanel key={day} day={day} />}
     </main>
   )
 }
