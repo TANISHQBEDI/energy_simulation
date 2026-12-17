@@ -54,4 +54,26 @@ app.MapPost("/days/{day}/simulate", async (DateOnly day, DaySimulator simulator)
     return Results.Ok(new { runId = run.Id, day, intervals = run.Prices.Count, averagePrice });
 });
 
+// Returns actual and simulated prices side by side, from the day's newest run.
+app.MapGet("/days/{day}/comparison", async (DateOnly day, SimulatorDbContext db) =>
+{
+    SimulationRun? run = await db.SimulationRuns
+        .Where(r => r.Region == "VIC1" && r.TradingDay == day)
+        .OrderByDescending(r => r.Id)
+        .FirstOrDefaultAsync();
+    if (run is null)
+        return Results.NotFound(new { error = $"No simulation for {day:yyyy-MM-dd}. Simulate the day first." });
+
+    var prices = await (
+        from s in db.SimulatedPrices
+        join p in db.PriceIntervals on s.SettlementDate equals p.SettlementDate
+        where s.RunId == run.Id && p.Region == run.Region
+        orderby s.SettlementDate
+        select new { time = s.SettlementDate, actual = p.Price, simulated = s.Price }
+    ).ToListAsync();
+
+    decimal mae = Math.Round(prices.Average(p => Math.Abs(p.simulated - p.actual)), 1);
+    return Results.Ok(new { runId = run.Id, day, mae, prices });
+});
+
 app.Run();
