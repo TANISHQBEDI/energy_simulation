@@ -48,6 +48,61 @@ namespace Simulator.Core.Migrations
 
                     b.ToTable("PriceIntervals");
                 });
+
+            modelBuilder.Entity("Simulator.Core.Data.SimulatedPrice", b =>
+                {
+                    b.Property<int>("RunId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SettlementDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 5)
+                        .HasColumnType("decimal(18,5)");
+
+                    b.HasKey("RunId", "SettlementDate");
+
+                    b.ToTable("SimulatedPrices");
+                });
+
+            modelBuilder.Entity("Simulator.Core.Data.SimulationRun", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Region")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateOnly>("TradingDay")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SimulationRuns");
+                });
+
+            modelBuilder.Entity("Simulator.Core.Data.SimulatedPrice", b =>
+                {
+                    b.HasOne("Simulator.Core.Data.SimulationRun", null)
+                        .WithMany("Prices")
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Simulator.Core.Data.SimulationRun", b =>
+                {
+                    b.Navigation("Prices");
+                });
 #pragma warning restore 612, 618
         }
     }

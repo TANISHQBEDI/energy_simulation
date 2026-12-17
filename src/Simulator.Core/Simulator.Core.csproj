@@ -7,7 +7,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="ExcelDataReader" Version="3.7.0" />
+    <PackageReference Include="Google.OrTools" Version="9.15.6755" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
   </ItemGroup>
-
+  <ItemGroup>
+    <None Include="Dispatch/assumptions/*.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
