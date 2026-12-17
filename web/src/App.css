@@ -1,0 +1,75 @@
+main {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 32px 20px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.intro,
+.note,
+.picker,
+.stats dt {
+  color: var(--muted);
+}
+
+.note,
+.recharts-wrapper {
+  font-size: 14px;
+}
+
+.picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.picker input {
+  padding: 6px 10px;
+  font: inherit;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+  margin: 28px 0;
+}
+
+.stats dd {
+  margin: 4px 0 0;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.legend {
+  color: var(--text);
+}
+
+.faded {
+  opacity: 0.5;
+}
+
+summary {
+  cursor: pointer;
+}
+
+table {
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 4px 20px 4px 0;
+  text-align: right;
+}
+
+th:first-child,
+td:first-child {
+  text-align: left;
+}
