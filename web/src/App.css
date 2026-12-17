@@ -11,7 +11,6 @@ h1 {
 
 .intro,
 .note,
-.picker,
 .stats dt {
   color: var(--muted);
 }
@@ -21,15 +20,40 @@ h1 {
   font-size: 14px;
 }
 
-.picker {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
 }
 
-.picker input {
+.controls label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+}
+
+input,
+select,
+button {
   padding: 6px 10px;
   font: inherit;
+}
+
+section {
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--grid);
+}
+
+h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+h3 {
+  margin: 24px 0 8px;
+  font-size: 16px;
 }
 
 .stats {
@@ -55,6 +79,10 @@ h1 {
 
 summary {
   cursor: pointer;
+}
+
+details {
+  overflow-x: auto; /* wide tables scroll instead of stretching the page on phones */
 }
 
 table {
