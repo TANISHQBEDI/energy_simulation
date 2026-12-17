@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Simulator.Core.Data;
+using Simulator.Core.Dispatch;
 using Simulator.Core.Ingestion;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +11,7 @@ string connectionString = builder.Configuration.GetConnectionString("Simulator")
 
 builder.Services.AddDbContext<SimulatorDbContext>(options => options.UseSqlServer(connectionString));
 builder.Services.AddScoped<PriceLoader>();
+builder.Services.AddScoped<DaySimulator>();
 builder.Services.AddHealthChecks().AddDbContextCheck<SimulatorDbContext>();
 builder.Services.AddOpenApi();
 
@@ -21,7 +23,8 @@ if (app.Environment.IsDevelopment())
 // Returns "Healthy" only if the API can reach the database.
 app.MapHealthChecks("/health");
 
-string priceFolder = builder.Configuration["PriceFolder"] ?? "../../data/public_prices";
+string dataFolder = builder.Configuration["DataFolder"] ?? "../../data";
+string priceFolder = Path.Combine(dataFolder, "public_prices");
 
 // Loads one trading day from its AEMO file into the database.
 app.MapPost("/days/{day}/load", async (DateOnly day, PriceLoader loader) =>
@@ -38,6 +41,17 @@ app.MapGet("/days/{day}/prices", async (DateOnly day, SimulatorDbContext db) =>
         .Where(p => p.Region == "VIC1" && p.SettlementDate >= first && p.SettlementDate < first.AddDays(1))
         .OrderBy(p => p.SettlementDate)
         .ToListAsync();
+});
+
+// Simulates one loaded trading day and saves the result as a new run.
+app.MapPost("/days/{day}/simulate", async (DateOnly day, DaySimulator simulator) =>
+{
+    SimulationRun? run = await simulator.SimulateDayAsync(dataFolder, "VIC1", day);
+    if (run is null)
+        return Results.NotFound(new { error = $"No prices for {day:yyyy-MM-dd}. Load the day first." });
+
+    decimal averagePrice = Math.Round(run.Prices.Average(p => p.Price), 2);
+    return Results.Ok(new { runId = run.Id, day, intervals = run.Prices.Count, averagePrice });
 });
 
 app.Run();
