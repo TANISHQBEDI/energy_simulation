@@ -1,43 +1,53 @@
 import { useEffect, useState } from 'react'
-import { getComparison, type Comparison } from './api'
+import { getComparison, type Comparison, type PriceModel } from './api'
 import { BatteryPanel } from './BatteryPanel'
 import { DayChart } from './DayChart'
 import { average, dollars } from './format'
 import './App.css'
 
-// The latest answer from the API: either data or an error, and the day it belongs to.
-type Result = { day: string; data?: Comparison; error?: string }
+// The latest answer from the API: either data or an error, and the choices it belongs to.
+type Result = { day: string; model: PriceModel; data?: Comparison; error?: string }
 
 
 function App() {
   const [day, setDay] = useState('2026-12-12')
+  const [model, setModel] = useState<PriceModel>('Bids')
   const [result, setResult] = useState<Result>()
 
-  // Runs whenever the chosen day changes.
+  // Runs whenever the chosen day or model changes.
   useEffect(() => {
-    let outOfDate = false // becomes true if another day is chosen before this one arrives
+    let outOfDate = false // becomes true if the choice changes before this answer arrives
 
-    getComparison(day)
-      .then((data) => !outOfDate && setResult({ day, data }))
-      .catch((error: Error) => !outOfDate && setResult({ day, error: error.message }))
+    getComparison(day, model)
+      .then((data) => !outOfDate && setResult({ day, model, data }))
+      .catch((error: Error) => !outOfDate && setResult({ day, model, error: error.message }))
 
     return () => {
       outOfDate = true
     }
-  }, [day])
+  }, [day, model])
 
-  const loading = result?.day !== day
+  const loading = result?.day !== day || result.model !== model
   const data = result?.data
 
   return (
     <main>
       <h1>Victoria electricity prices</h1>
-      <p className="intro">Actual market prices compared with a least-cost simulation, every 5 minutes.</p>
+      <p className="intro">Actual market prices compared with a simulation of the market, every 5 minutes.</p>
 
-      <label className="picker">
-        Trading day
-        <input type="date" value={day} onChange={(event) => event.target.value && setDay(event.target.value)} />
-      </label>
+      <div className="controls">
+        <label>
+          Trading day
+          <input type="date" value={day} onChange={(event) => event.target.value && setDay(event.target.value)} />
+        </label>
+        <label>
+          Generators ask for
+          <select value={model} onChange={(event) => setModel(event.target.value as PriceModel)}>
+            <option value="Bids">Their real bids</option>
+            <option value="Costs">Their running costs</option>
+          </select>
+        </label>
+      </div>
 
       {loading && !data && <p>Loading…</p>}
       {!loading && result.error && <p role="alert">{result.error}</p>}
@@ -96,7 +106,7 @@ function App() {
       )}
 
       {/* The key gives each day a fresh panel, so an old result never shows under a new day. */}
-      {!loading && data && <BatteryPanel key={day} day={day} />}
+      {data && <BatteryPanel key={data.day} day={data.day} />}
     </main>
   )
 }

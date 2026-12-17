@@ -1,5 +1,8 @@
 // The shapes of the data sent by the C# API.
 
+// What generators are assumed to ask for: the bid they really sent, or their running cost.
+export type PriceModel = 'Bids' | 'Costs'
+
 export type PricePoint = {
   time: string // end of the interval in market time, for example "2026-12-12T04:05:00"
   actual: number // $/MWh
@@ -31,7 +34,8 @@ export type BatteryResult = {
 }
 
 /** Gets actual and simulated prices for one day. */
-export const getComparison = (day: string) => getJson<Comparison>(`/days/${day}/comparison`)
+export const getComparison = (day: string, model: PriceModel) =>
+  getJson<Comparison>(`/days/${day}/comparison?model=${model}`)
 
 /** Simulates one day with and without an extra battery. */
 export const getBattery = (day: string, powerMw: number, capacityMwh: number) =>

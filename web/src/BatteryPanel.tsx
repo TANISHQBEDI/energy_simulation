@@ -35,7 +35,8 @@ export function BatteryPanel({ day }: { day: string }) {
     <section>
       <h2>What if Victoria had another battery?</h2>
       <p className="intro">
-        Finds the cheapest way to charge and discharge it over the day, then compares the two simulations.
+        Finds the cheapest way to charge and discharge it over the day, then compares the two simulations. This part
+        always uses running costs, not bids.
       </p>
 
       <form className="controls" onSubmit={run}>

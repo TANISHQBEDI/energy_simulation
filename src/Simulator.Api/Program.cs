@@ -45,25 +45,26 @@ app.MapGet("/days/{day}/prices", async (DateOnly day, SimulatorDbContext db) =>
 });
 
 // Simulates one loaded trading day and saves the result as a new run.
-app.MapPost("/days/{day}/simulate", async (DateOnly day, DaySimulator simulator) =>
+// Add ?model=Costs to use generation costs instead of the real bids.
+app.MapPost("/days/{day}/simulate", async (DateOnly day, DaySimulator simulator, PriceModel model = PriceModel.Bids) =>
 {
-    SimulationRun? run = await simulator.SimulateDayAsync(dataFolder, "VIC1", day);
+    SimulationRun? run = await simulator.SimulateDayAsync(dataFolder, "VIC1", day, model);
     if (run is null)
         return Results.NotFound(new { error = $"No prices for {day:yyyy-MM-dd}. Load the day first." });
 
     decimal averagePrice = Math.Round(run.Prices.Average(p => p.Price), 2);
-    return Results.Ok(new { runId = run.Id, day, intervals = run.Prices.Count, averagePrice });
+    return Results.Ok(new { runId = run.Id, day, model = model.ToString(), intervals = run.Prices.Count, averagePrice });
 });
 
-// Returns actual and simulated prices side by side, from the day's newest run.
-app.MapGet("/days/{day}/comparison", async (DateOnly day, SimulatorDbContext db) =>
+// Returns actual and simulated prices side by side, from the day's newest run of the chosen model.
+app.MapGet("/days/{day}/comparison", async (DateOnly day, SimulatorDbContext db, PriceModel model = PriceModel.Bids) =>
 {
     SimulationRun? run = await db.SimulationRuns
-        .Where(r => r.Region == "VIC1" && r.TradingDay == day)
+        .Where(r => r.Region == "VIC1" && r.TradingDay == day && r.PriceModel == model)
         .OrderByDescending(r => r.Id)
         .FirstOrDefaultAsync();
     if (run is null)
-        return Results.NotFound(new { error = $"No simulation for {day:yyyy-MM-dd}. Simulate the day first." });
+        return Results.NotFound(new { error = $"No simulation using {model.ToString().ToLower()} for {day:yyyy-MM-dd}. Simulate the day first." });
 
     var prices = await (
         from s in db.SimulatedPrices
@@ -74,17 +75,17 @@ app.MapGet("/days/{day}/comparison", async (DateOnly day, SimulatorDbContext db)
     ).ToListAsync();
 
     decimal mae = Math.Round(prices.Average(p => Math.Abs(p.simulated - p.actual)), 1);
-    return Results.Ok(new { runId = run.Id, day, mae, prices });
+    return Results.Ok(new { runId = run.Id, day, model = model.ToString(), mae, prices });
 });
 
-// What if Victoria had one more battery? Compares the day with and without it.
+// What if Victoria had one more battery? Compares the day with and without it, using generation costs.
 // Nothing is saved, because the same inputs always give the same answer.
 app.MapGet("/days/{day}/battery", async (DateOnly day, double powerMw, double capacityMwh, DayLoader loader) =>
 {
     if (powerMw is not (> 0 and <= 5000) || capacityMwh is not (> 0 and <= 50000))
         return Results.BadRequest(new { error = "Power must be above 0 and at most 5,000 MW. Capacity must be above 0 and at most 50,000 MWh." });
 
-    List<IntervalInput>? intervals = await loader.LoadAsync(dataFolder, "VIC1", day);
+    List<IntervalInput>? intervals = await loader.LoadAsync(dataFolder, "VIC1", day, PriceModel.Costs);
     if (intervals is null)
         return Results.NotFound(new { error = $"No prices for {day:yyyy-MM-dd}. Load the day first." });
 

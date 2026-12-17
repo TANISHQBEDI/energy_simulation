@@ -10,7 +10,7 @@ public sealed record IntervalInput(DateTime SettlementDate, double RequiredMw, L
 public class DayLoader(SimulatorDbContext db)
 {
     /// <summary>Returns the day's 288 intervals in time order, or null if its prices have not been loaded yet.</summary>
-    public async Task<List<IntervalInput>?> LoadAsync(string dataFolder, string region, DateOnly tradingDay)
+    public async Task<List<IntervalInput>?> LoadAsync(string dataFolder, string region, DateOnly tradingDay, PriceModel model)
     {
         // Step 1: get the day's demand from the database. Only complete days are ever saved there.
         DateTime first = tradingDay.ToDateTime(new TimeOnly(4, 5));
@@ -28,13 +28,21 @@ public class DayLoader(SimulatorDbContext db)
             Path.Combine(AppContext.BaseDirectory, "Dispatch", "assumptions", "vic1_srmc.csv"),
             region);
 
-        // Step 3: work out what each unit could have supplied in each interval.
-        string scadaFolder = Path.Combine(dataFolder, "scada");
+        // Step 3: work out what each unit offers in each interval, and at what price.
+        Func<DateTime, List<Offer>> offersAt;
+        if (model == PriceModel.Bids)
+        {
+            Dictionary<DateTime, List<Offer>> bids = BidOffers.LoadDay(dataFolder, fleet, tradingDay);
+            offersAt = time => bids[time];
+        }
+        else
+        {
+            string scadaFolder = Path.Combine(dataFolder, "scada");
+            offersAt = time => DispatchModel.BuildOffers(fleet, Scada.LoadEndOfInterval(scadaFolder, time));
+        }
+
         return intervals
-            .Select(i => new IntervalInput(
-                i.SettlementDate,
-                i.GenerationNeededMw,
-                DispatchModel.BuildOffers(fleet, Scada.LoadEndOfInterval(scadaFolder, i.SettlementDate))))
+            .Select(i => new IntervalInput(i.SettlementDate, i.GenerationNeededMw, offersAt(i.SettlementDate)))
             .ToList();
     }
 }

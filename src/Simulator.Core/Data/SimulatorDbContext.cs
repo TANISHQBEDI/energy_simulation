@@ -21,6 +21,7 @@ public class SimulatorDbContext(DbContextOptions<SimulatorDbContext> options) : 
 
         var run = model.Entity<SimulationRun>();
         run.Property(r => r.Region).HasMaxLength(10);
+        run.Property(r => r.PriceModel).HasConversion<string>().HasMaxLength(10); // stored as text, so it is readable in SQL
 
         // One run has many prices. Deleting a run deletes its prices too.
         run.HasMany(r => r.Prices).WithOne().HasForeignKey(p => p.RunId);

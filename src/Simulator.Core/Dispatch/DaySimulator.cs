@@ -6,14 +6,14 @@ namespace Simulator.Core.Dispatch;
 public class DaySimulator(SimulatorDbContext db, DayLoader loader)
 {
     /// <summary>Returns the saved run, or null if the day's prices have not been loaded yet.</summary>
-    public async Task<SimulationRun?> SimulateDayAsync(string dataFolder, string region, DateOnly tradingDay)
+    public async Task<SimulationRun?> SimulateDayAsync(string dataFolder, string region, DateOnly tradingDay, PriceModel model)
     {
-        List<IntervalInput>? intervals = await loader.LoadAsync(dataFolder, region, tradingDay);
+        List<IntervalInput>? intervals = await loader.LoadAsync(dataFolder, region, tradingDay, model);
         if (intervals is null)
             return null;
 
         // Find the cheapest dispatch for each interval, and keep its price.
-        var run = new SimulationRun { Region = region, TradingDay = tradingDay, CreatedUtc = DateTime.UtcNow };
+        var run = new SimulationRun { Region = region, TradingDay = tradingDay, PriceModel = model, CreatedUtc = DateTime.UtcNow };
         foreach (IntervalInput interval in intervals)
         {
             DispatchResult result = DispatchModel.Solve(interval.Offers, interval.RequiredMw);

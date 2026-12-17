@@ -23,3 +23,8 @@ Every major choice in this project, with the reason for it.
 | 17 | **92% efficiency each way** for the battery | AEMO's figure for a 2-hour battery (2025 Inputs and Assumptions Workbook, sheet `Storage properties`) | Other battery sizes differ slightly (up to 93%) |
 | 18 | **The battery starts and ends the day empty** | It cannot give away free energy, so the comparison is fair | It cannot carry energy over from the day before |
 | 19 | **Battery results are not saved** | The same inputs always give the same answer, in under a second | No history of past experiments |
+| 20 | **Two price models: costs and real bids** | Comparing them shows how much of the price comes from bidding: the average error falls from $55.1 to $14.2/MWh over 8 to 12 Dec 2026 | More data to load for each day |
+| 21 | **Each bid band becomes one offer** | The same solver works for both models | None worth noting |
+| 22 | **With bids, every unit is capped at AEMO's `AVAILABILITY`** | Wind and solar output was already cut back when prices were negative, so using actual output hides the negative prices (error $19.9 instead of $14.2) | Depends on a figure AEMO publishes the next day, so this is a replay of the market, not a forecast |
+| 23 | **Ramp limits are left out** | They only cut the error from $14.2 to $12.9, and would make the model harder to follow | Some short price spikes are missed |
+| 24 | **The battery feature uses costs, not bids** | With negative prices, this model would charge and discharge at the same time to burn energy, which is not realistic | Its savings do not reflect bidding |

@@ -77,6 +77,11 @@ namespace Simulator.Core.Migrations
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("PriceModel")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<string>("Region")
                         .IsRequired()
                         .HasMaxLength(10)
